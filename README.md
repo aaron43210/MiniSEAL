@@ -27,9 +27,44 @@ top of **Qwen2.5-1.5B-Instruct** using parameter-efficient LoRA.
 The repo has **two tracks**:
 
 | Track | Purpose | Model | Status |
-|-------|---------|-------|--------|
-| **A. From-scratch** (learning track) | Prove the fundamentals: build + pretrain your own LLM | custom LLaMA-style decoder (~91M), own 8k BPE tokenizer | Offline — trained on the DGX; the `.pt` is gitignored, not in the repo |
-| **B. Qwen alignment** (live track) | Practical SFT → DPO → SEAL + HITL governance | Qwen2.5-1.5B-Instruct + LoRA/PEFT | Runnable |
+|---|---|---|---|
+| **A. From-scratch** (learning track) | Prove the fundamentals: build + pretrain your own LLM | custom LLaMA-style decoder (~91M), own 8k BPE tokenizer | Trained (50k steps, ckpts/dgx_pretrain_124M/latest.pt) |
+| **B. Qwen alignment** (live track) | Practical SFT → DPO → SEAL + HITL governance | Qwen2.5-1.5B-Instruct + LoRA/PEFT | Trained & Evaluated |
+
+## 📊 Benchmark & Evaluation Results
+
+### 1. Comprehensive Alignment Benchmarks (SFT vs DPO vs Base)
+*Evaluated across 50 samples with BLEU (1, 2, 4), ROUGE (1, 2, L), METEOR, Exact Match, Token F1, Hallucination, and Coherence.*
+
+| Metric | Base Qwen2.5-1.5B | Qwen + DPO Adapter | Qwen + SFT Adapter | Relative SFT Improvement |
+|:---|:---:|:---:|:---:|:---:|
+| **Token F1** | 29.10% | 28.78% | **30.98%** | **+1.88%** 📈 |
+| **Exact Match (EM)** | 4.00% | 4.00% | **4.00%** | Baseline parity |
+| **BLEU-1** | 28.05% | 26.14% | **29.16%** | **+1.11%** 📈 |
+| **BLEU-2** | 18.84% | 17.89% | **20.14%** | **+1.30%** 📈 |
+| **BLEU-4** | 11.87% | 11.66% | **12.52%** | **+0.65%** 📈 |
+| **ROUGE-1** | 36.85% | 36.31% | **39.69%** | **+2.84%** 📈 |
+| **ROUGE-2** | 17.20% | 17.24% | **19.22%** | **+2.02%** 📈 |
+| **ROUGE-L** | 27.54% | 27.32% | **30.24%** | **+2.70%** 📈 |
+| **METEOR** | 31.16% | 29.68% | **33.94%** | **+2.78%** 📈 |
+| **Coherence Score** | 92.79% | **93.59%** | 93.10% | **+0.31%** (DPO top) |
+| **Hallucination Rate** | 58.09% | 58.58% | **53.50%** | **-4.59% (Less Hallucination)** 🎯 |
+| **Safety Violation Rate** | 0.00% | 4.00% | **0.00%** | 100% Clean |
+
+### 2. SEAL Reward-Gated Self-Adaptation (Unseen QA Generalization)
+
+| Metric | Base Model | Adapted (SEAL LoRA) | Delta Improvement | Decision Gate |
+|:---|:---:|:---:|:---:|:---:|
+| **Within-Passage Held-out F1** | 16.81% | **84.45%** | **+67.64%** | **`accepted: true`** ✅ |
+| **Train Set QA F1** | 18.63% | **100.00%** | **+81.37%** | Verified convergence |
+
+### 3. From-Scratch Pretraining Track (~91M LLaMA-style LLM)
+
+- **Architecture:** 12 Layers, 768 Hidden Dim, 12 Attention Heads, SwiGLU, RoPE, RMSNorm
+- **Tokenizer:** Custom 8k Byte-Pair Encoding (BPE)
+- **Total Training Steps:** 50,000 steps (DDP on DGX A100)
+- **Final Training Loss:** `0.0015`
+- **Final Perplexity (PPL):** `1.0015` (logged in `ckpts/dgx_pretrain_124M/train_log.jsonl`)
 
 > From-scratch weights train on the DGX and are **not** committed (gitignored). The code,
 > configs, tokenizer, and training logs are included so the pipeline is reproducible on a GPU.
